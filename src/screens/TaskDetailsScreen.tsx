@@ -6,7 +6,6 @@ import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList, Task } from '../types';
 import { getTaskById, updateTask, deleteTask } from '../services/database';
 import * as Haptics from 'expo-haptics';
-import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 
 type TaskDetailsScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'TaskDetails'>;
@@ -91,7 +90,7 @@ export default function TaskDetailsScreen({ navigation, route }: TaskDetailsScre
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <Animated.View entering={FadeIn.duration(400)} style={styles.content}>
+      <View style={styles.content}>
         <Card style={[styles.card, { backgroundColor: theme.colors.card }]}>
           <Card.Content>
             <View style={styles.header}>
@@ -145,15 +144,13 @@ export default function TaskDetailsScreen({ navigation, route }: TaskDetailsScre
               <Text variant="titleSmall" style={styles.label}>
                 Due Date
               </Text>
-              <Animated.View entering={SlideInRight.duration(400)}>
-                <Chip icon="calendar" style={styles.dateChip}>
-                  {new Date(task.dueDate).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
-                </Chip>
-              </Animated.View>
+              <Chip icon="calendar" style={styles.dateChip}>
+                {new Date(task.dueDate).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </Chip>
             </View>
 
             {task.description ? (
@@ -204,7 +201,7 @@ export default function TaskDetailsScreen({ navigation, route }: TaskDetailsScre
         >
           {task.status === 'completed' ? 'Mark as Pending' : 'Mark as Completed'}
         </Button>
-      </Animated.View>
+      </View>
     </ScrollView>
   );
 }

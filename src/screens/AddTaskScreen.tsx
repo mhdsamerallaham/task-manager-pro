@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Platform, Modal } from 'react-native';
 import { TextInput, Button, useTheme, HelperText, Chip, Text } from 'react-native-paper';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
@@ -7,7 +7,6 @@ import { createTask } from '../services/database';
 import { validateTaskTitle, getErrorMessage } from '../utils/validation';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 type AddTaskScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'AddTask'>;
@@ -52,10 +51,16 @@ export default function AddTaskScreen({ navigation }: AddTaskScreenProps) {
   };
 
   const onDateChange = (event: any, selectedDate?: Date) => {
-    setShowDatePicker(Platform.OS === 'ios');
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
     if (selectedDate) {
       setDueDate(selectedDate);
     }
+  };
+
+  const confirmDate = () => {
+    setShowDatePicker(false);
   };
 
   return (
@@ -64,7 +69,7 @@ export default function AddTaskScreen({ navigation }: AddTaskScreenProps) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.form}>
+      <View style={styles.form}>
         <TextInput
           label="Title *"
           value={title}
@@ -142,11 +147,45 @@ export default function AddTaskScreen({ navigation }: AddTaskScreenProps) {
           })}
         </Button>
 
-        {showDatePicker && (
+        {showDatePicker && Platform.OS === 'ios' && (
+          <Modal
+            transparent
+            animationType="slide"
+            visible={showDatePicker}
+            onRequestClose={() => setShowDatePicker(false)}
+          >
+            <View style={styles.modalOverlay}>
+              <View style={[styles.modalContent, { backgroundColor: theme.colors.surface }]}>
+                <View style={styles.modalHeader}>
+                  <Text variant="titleLarge" style={styles.modalTitle}>
+                    Select Due Date
+                  </Text>
+                </View>
+                <DateTimePicker
+                  value={dueDate}
+                  mode="date"
+                  display="spinner"
+                  onChange={onDateChange}
+                  minimumDate={new Date()}
+                  textColor={theme.dark ? '#FFFFFF' : '#000000'}
+                />
+                <Button
+                  mode="contained"
+                  onPress={confirmDate}
+                  style={styles.confirmButton}
+                >
+                  Confirm
+                </Button>
+              </View>
+            </View>
+          </Modal>
+        )}
+
+        {showDatePicker && Platform.OS === 'android' && (
           <DateTimePicker
             value={dueDate}
             mode="date"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            display="default"
             onChange={onDateChange}
             minimumDate={new Date()}
           />
@@ -171,7 +210,7 @@ export default function AddTaskScreen({ navigation }: AddTaskScreenProps) {
             Save Task
           </Button>
         </View>
-      </Animated.View>
+      </View>
     </ScrollView>
   );
 }
@@ -218,5 +257,26 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     flex: 2,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalContent: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  modalHeader: {
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  confirmButton: {
+    marginTop: 16,
   },
 });

@@ -16,7 +16,7 @@ A beautiful, feature-rich task management mobile application built with React Na
 
 ### UI/UX
 - **Dark Mode**: Full theme support with persistent preference
-- **Smooth Animations**: React Native Reanimated for performant animations
+- **Smooth Animations**: Fade-in and slide-up animations for task list items using React Native Animated API
 - **Haptic Feedback**: Native haptic feedback for user interactions
 - **Material Design**: Clean, modern UI with React Native Paper
 - **Priority Levels**: Visual priority indicators (Low, Medium, High)
@@ -40,8 +40,8 @@ A beautiful, feature-rich task management mobile application built with React Na
 - **Database**: SQLite (expo-sqlite)
 - **State Management**: React Hooks
 - **UI Library**: React Native Paper (Material Design)
-- **Animations**: React Native Reanimated
-- **Gestures**: React Native Gesture Handler
+- **Animations**: React Native Animated API
+- **Gestures**: React Native Gesture Handler (for swipe actions)
 - **Storage**: AsyncStorage
 - **Testing**: Jest + React Native Testing Library
 - **Icons**: React Native Vector Icons
@@ -172,7 +172,8 @@ npm test -- --watch
 - FlatList for efficient list rendering
 - React.memo for component optimization
 - useCallback for function memoization
-- Reanimated for 60 FPS animations
+- Native Animated API with `useNativeDriver: true` for 60 FPS animations
+- Staggered animations (100ms delay between items) for smooth list appearance
 - SQLite for fast local database operations
 
 ## Future Enhancements
@@ -205,8 +206,9 @@ npm test -- --watch
 - Reset app data by uninstalling and reinstalling
 - Check console for error messages
 
-### Animations not working
-- Ensure `react-native-reanimated/plugin` is in babel.config.js
+### Animations not smooth
+- Animations use React Native's Animated API with `useNativeDriver: true`
+- Ensure device performance is good
 - Restart the development server
 
 ## Development Notes
@@ -233,7 +235,7 @@ Built with:
 - TypeScript
 - React Navigation
 - React Native Paper
-- React Native Reanimated
+- React Native Animated API
 
 ## License
 

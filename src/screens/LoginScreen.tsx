@@ -5,7 +5,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
 import { validateEmail, validatePassword, getErrorMessage } from '../utils/validation';
 import { saveUser } from '../services/storage';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 type LoginScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login'>;
@@ -47,16 +46,16 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <Animated.View entering={FadeInUp.duration(600)} style={styles.header}>
+        <View style={styles.header}>
           <Text variant="displaySmall" style={[styles.title, { color: theme.colors.primary }]}>
             Task Manager Pro
           </Text>
           <Text variant="bodyLarge" style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
             Manage your tasks efficiently
           </Text>
-        </Animated.View>
+        </View>
 
-        <Animated.View entering={FadeInDown.duration(600).delay(200)} style={styles.form}>
+        <View style={styles.form}>
           <TextInput
             label="Email"
             value={email}
@@ -112,7 +111,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
           <Text variant="bodySmall" style={[styles.hint, { color: theme.colors.textSecondary }]}>
             Enter any email and password (min 6 chars)
           </Text>
-        </Animated.View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

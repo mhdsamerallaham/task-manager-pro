@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert, Animated } from 'react-native';
 import { Text, FAB, Chip, Searchbar, useTheme, Badge, Card, IconButton } from 'react-native-paper';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
 import { Task } from '../types';
 import { getAllTasks, deleteTask, updateTask } from '../services/database';
-import Animated, { FadeInRight, FadeOutLeft, Layout } from 'react-native-reanimated';
 import { Swipeable } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 
@@ -140,84 +139,147 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   };
 
-  const renderTask = ({ item }: { item: Task }) => (
-    <Animated.View entering={FadeInRight} exiting={FadeOutLeft} layout={Layout.springify()}>
-      <Swipeable
-        renderRightActions={() => renderRightActions(item)}
-        renderLeftActions={() => renderLeftActions(item)}
-        overshootRight={false}
-        overshootLeft={false}
+  const AnimatedTaskCard = ({ item, index }: { item: Task; index: number }) => {
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(50)).current;
+
+    useEffect(() => {
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 400,
+          delay: index * 100,
+          useNativeDriver: true,
+        }),
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          tension: 50,
+          friction: 7,
+          delay: index * 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, []);
+
+    return (
+      <Animated.View
+        style={{
+          opacity: fadeAnim,
+          transform: [{ translateY: slideAnim }],
+        }}
       >
-        <Card
-          style={[
-            styles.taskCard,
-            { backgroundColor: theme.colors.card },
-            item.status === 'completed' && styles.completedCard,
-          ]}
-          onPress={() => navigation.navigate('TaskDetails', { taskId: item.id })}
+        <Swipeable
+          renderRightActions={() => renderRightActions(item)}
+          renderLeftActions={() => renderLeftActions(item)}
+          overshootRight={false}
+          overshootLeft={false}
         >
-          <Card.Content>
-            <View style={styles.taskHeader}>
-              <View style={styles.taskTitleContainer}>
-                <Text
-                  variant="titleMedium"
-                  style={[
-                    styles.taskTitle,
-                    item.status === 'completed' && styles.completedText,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.title}
-                </Text>
-                <Badge
-                  size={20}
-                  style={[styles.priorityBadge, { backgroundColor: getPriorityColor(item.priority) }]}
-                >
-                  {item.priority.toUpperCase()}
-                </Badge>
+          <View style={styles.taskCardWrapper}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => navigation.navigate('TaskDetails', { taskId: item.id })}
+              style={[
+                styles.taskCard,
+                {
+                  backgroundColor: `${getPriorityColor(item.priority)}15`,
+                  borderColor: getPriorityColor(item.priority),
+                },
+                item.status === 'completed' && styles.completedCard,
+              ]}
+            >
+              {/* Priority Indicator Strip */}
+              <View style={[styles.priorityStrip, { backgroundColor: getPriorityColor(item.priority) }]} />
+
+              {/* Card Content */}
+              <View style={styles.cardContent}>
+                {/* Header Row */}
+                <View style={styles.cardHeader}>
+                  <View style={styles.headerLeft}>
+                    <View
+                      style={[
+                        styles.checkboxCircle,
+                        { borderColor: getPriorityColor(item.priority) },
+                        item.status === 'completed' && {
+                          backgroundColor: getPriorityColor(item.priority),
+                          borderColor: getPriorityColor(item.priority),
+                        }
+                      ]}
+                    >
+                      {item.status === 'completed' && (
+                        <IconButton
+                          icon="check"
+                          iconColor="#FFF"
+                          size={16}
+                          style={styles.checkIconInside}
+                        />
+                      )}
+                    </View>
+                    <View style={styles.titleSection}>
+                      <Text
+                        variant="titleMedium"
+                        style={[
+                          styles.taskTitle,
+                          { color: getPriorityColor(item.priority) },
+                          item.status === 'completed' && styles.completedText,
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {item.title}
+                      </Text>
+                      {item.description && (
+                        <Text
+                          variant="bodySmall"
+                          style={styles.taskDescription}
+                          numberOfLines={2}
+                        >
+                          {item.description}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Footer Row */}
+                <View style={styles.cardFooter}>
+                  <View style={styles.footerInfo}>
+                    <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(item.priority) }]}>
+                      <Text style={styles.priorityBadgeText}>
+                        {item.priority.toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={styles.dateContainer}>
+                      <IconButton
+                        icon="calendar"
+                        size={14}
+                        iconColor={theme.colors.textSecondary}
+                        style={styles.dateIcon}
+                      />
+                      <Text variant="bodySmall" style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+                        {new Date(item.dueDate).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                    </View>
+                  </View>
+                  {item.status === 'completed' && (
+                    <View style={[styles.completedBadge, { backgroundColor: theme.colors.success }]}>
+                      <IconButton icon="check-circle" size={12} iconColor="#FFF" style={styles.badgeIcon} />
+                      <Text style={styles.completedBadgeText}>DONE</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-            </View>
-
-            {item.description ? (
-              <Text
-                variant="bodyMedium"
-                style={[styles.taskDescription, { color: theme.colors.textSecondary }]}
-                numberOfLines={2}
-              >
-                {item.description}
-              </Text>
-            ) : null}
-
-            <View style={styles.taskFooter}>
-              <Chip
-                icon="calendar"
-                compact
-                style={styles.dateChip}
-                textStyle={{ fontSize: 12 }}
-              >
-                {new Date(item.dueDate).toLocaleDateString()}
-              </Chip>
-              <Chip
-                icon={item.status === 'completed' ? 'check-circle' : 'clock-outline'}
-                compact
-                style={[
-                  styles.statusChip,
-                  {
-                    backgroundColor:
-                      item.status === 'completed'
-                        ? theme.colors.statusCompleted
-                        : theme.colors.statusPending,
-                  },
-                ]}
-                textStyle={{ fontSize: 12, color: '#FFF' }}
-              >
-                {item.status}
-              </Chip>
-            </View>
-          </Card.Content>
-        </Card>
+            </TouchableOpacity>
+          </View>
       </Swipeable>
-    </Animated.View>
+      </Animated.View>
+    );
+  };
+
+  const renderTask = ({ item, index }: { item: Task; index: number }) => (
+    <AnimatedTaskCard item={item} index={index} />
   );
 
   const allCount = tasks.length;
@@ -308,45 +370,119 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 80,
   },
+  taskCardWrapper: {
+    marginBottom: 16,
+  },
   taskCard: {
-    marginBottom: 12,
-    elevation: 2,
+    borderRadius: 16,
+    borderWidth: 2,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 5,
   },
   completedCard: {
     opacity: 0.7,
   },
-  taskHeader: {
-    marginBottom: 8,
+  priorityStrip: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 6,
   },
-  taskTitleContainer: {
+  cardContent: {
+    padding: 16,
+    paddingLeft: 22,
+  },
+  cardHeader: {
+    marginBottom: 12,
+  },
+  headerLeft: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  checkboxCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 3,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    marginRight: 12,
+    marginTop: 2,
+  },
+  checkIconInside: {
+    margin: 0,
+    padding: 0,
+  },
+  titleSection: {
+    flex: 1,
   },
   taskTitle: {
-    flex: 1,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontSize: 17,
+    lineHeight: 24,
   },
   completedText: {
     textDecorationLine: 'line-through',
-    opacity: 0.6,
-  },
-  priorityBadge: {
-    marginLeft: 8,
+    opacity: 0.5,
   },
   taskDescription: {
-    marginBottom: 12,
+    marginTop: 6,
+    opacity: 0.7,
+    lineHeight: 18,
   },
-  taskFooter: {
+  cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 4,
   },
-  dateChip: {
-    height: 28,
+  footerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  statusChip: {
-    height: 28,
+  priorityBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  priorityBadgeText: {
+    color: '#FFF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateIcon: {
+    margin: 0,
+    padding: 0,
+    marginRight: -6,
+  },
+  completedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  badgeIcon: {
+    margin: 0,
+    padding: 0,
+    marginRight: -4,
+  },
+  completedBadgeText: {
+    color: '#FFF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   deleteAction: {
     justifyContent: 'center',

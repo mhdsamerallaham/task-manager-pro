@@ -3,7 +3,6 @@ import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { List, Switch, useTheme, Button, Divider, Avatar, Text } from 'react-native-paper';
 import { getUser, removeUser } from '../services/storage';
 import { useNavigation } from '@react-navigation/native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 type SettingsScreenProps = {
   isDark: boolean;
@@ -45,7 +44,7 @@ export default function SettingsScreen({ isDark, toggleTheme }: SettingsScreenPr
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <Animated.View entering={FadeInDown.duration(400)}>
+      <View>
         <View style={[styles.profileSection, { backgroundColor: theme.colors.surface }]}>
           <Avatar.Text size={64} label={userEmail.charAt(0).toUpperCase()} />
           <Text variant="titleLarge" style={styles.emailText}>
@@ -93,7 +92,7 @@ export default function SettingsScreen({ isDark, toggleTheme }: SettingsScreenPr
             Logout
           </Button>
         </View>
-      </Animated.View>
+      </View>
     </ScrollView>
   );
 }
